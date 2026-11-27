@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "ChillSun.h"
 
 namespace
 {
@@ -548,6 +549,9 @@ void ChillarmonizerEditor::paintContent (juce::Graphics& g)
         g.setColour (voiceCols[i].withAlpha (0.10f));
         g.strokePath (wave, juce::PathStrokeType (1.5f));
     }
+
+    // the CHILLPLUGINS striped retro sun at the end of the name, gold into lavender
+    chillsun::draw (g, 296.0f, 46.0f, 28.0f, accent2, accent);
 
     g.setColour (textCol);
     g.setFont (uiFont (30.0f, true));
