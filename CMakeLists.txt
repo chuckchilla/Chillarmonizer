@@ -35,7 +35,7 @@ if(APPLE)
 endif()
 
 juce_add_plugin(Chillarmonizer
-    COMPANY_NAME "CHILLplugins"
+    COMPANY_NAME "CHILLAplugins"
     PLUGIN_MANUFACTURER_CODE Chla
     PLUGIN_CODE Chrm
     FORMATS ${FORMATS}

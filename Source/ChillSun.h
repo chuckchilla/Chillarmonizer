@@ -1,7 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
 
-// The CHILLPLUGINS striped retro sun, the same drawing as in ChillComp, Chillgate and Chillclock:
+// The CHILLAPLUGINS striped retro sun, the same drawing as in ChillComp, Chillgate and Chillclock:
 // a disc cut by five stripes that widen toward the bottom, filled from one colour at the top
 // to another at the bottom. Each plugin passes its own two accent colours.
 namespace chillsun

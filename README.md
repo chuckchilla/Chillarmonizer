@@ -1,6 +1,6 @@
 # Chillarmonizer
 
-An "every harmonizer in one box" plugin by CHILLplugins. It has up to four harmony voices, each with a choir of up to four copies, and five harmony modes: fixed interval, diatonic in a key, MIDI chord, MIDI notes, and chords read from a sidechain. It also has four shifting engines (formant-preserving, polyphonic, low-latency and vintage), Whammy-style bends, drop tuning, polyphonic octaves, a tracking synth, freeze, pitch correction, crystal echoes and shimmer reverb. VST3 on Windows and Mac, plus AU on Mac. Built with JUCE.
+An "every harmonizer in one box" plugin by CHILLAplugins. It has up to four harmony voices, each with a choir of up to four copies, and five harmony modes: fixed interval, diatonic in a key, MIDI chord, MIDI notes, and chords read from a sidechain. It also has four shifting engines (formant-preserving, polyphonic, low-latency and vintage), Whammy-style bends, drop tuning, polyphonic octaves, a tracking synth, freeze, pitch correction, crystal echoes and shimmer reverb. VST3 on Windows and Mac, plus AU on Mac. Built with JUCE.
 
 See [FEATURES.md](FEATURES.md) for the survey of studio units, pedals and plugins this is built from.
 

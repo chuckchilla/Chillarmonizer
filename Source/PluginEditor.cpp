@@ -550,7 +550,7 @@ void ChillarmonizerEditor::paintContent (juce::Graphics& g)
         g.strokePath (wave, juce::PathStrokeType (1.5f));
     }
 
-    // the CHILLPLUGINS striped retro sun at the end of the name, gold into lavender
+    // the CHILLAPLUGINS striped retro sun at the end of the name, gold into lavender
     chillsun::draw (g, 296.0f, 46.0f, 28.0f, accent2, accent);
 
     g.setColour (textCol);
@@ -558,7 +558,7 @@ void ChillarmonizerEditor::paintContent (juce::Graphics& g)
     g.drawText ("CHILLARMONIZER", 22, 14, 310, 40, juce::Justification::centredLeft);
     g.setColour (accent2);
     g.setFont (uiFont (11.5f));
-    g.drawText ("EVERY HARMONIZER, ONE BOX  //  CHILLPLUGINS", 24, 56, 300, 16, juce::Justification::centredLeft);
+    g.drawText ("EVERY HARMONIZER, ONE BOX  //  CHILLAPLUGINS", 24, 56, 300, 16, juce::Justification::centredLeft);
 
     for (const auto& row : pages[(size_t) currentPage].rows)
         for (const auto& s : row)
