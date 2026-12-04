@@ -18,7 +18,11 @@ if(CHILLARMONIZER_TESTS_ONLY)
 endif()
 
 # Use a local JUCE checkout if given (-DJUCE_DIR=...), otherwise download it.
+# Either way, chilla_patch_juce() then applies the small JUCE fixes in cmake/ChillaJucePatches.cmake
+# (on Windows: keep plugin windows redrawing on every monitor).
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/ChillaJucePatches.cmake)
 if(DEFINED JUCE_DIR)
+    chilla_patch_juce(${JUCE_DIR})
     add_subdirectory(${JUCE_DIR} JUCE)
 else()
     include(FetchContent)
@@ -27,6 +31,7 @@ else()
         GIT_TAG 8.0.17-security
         GIT_SHALLOW TRUE)
     FetchContent_MakeAvailable(JUCE)
+    chilla_patch_juce(${juce_SOURCE_DIR})
 endif()
 
 set(FORMATS VST3)
