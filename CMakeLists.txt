@@ -19,7 +19,7 @@ endif()
 
 # Use a local JUCE checkout if given (-DJUCE_DIR=...), otherwise download it.
 # Either way, chilla_patch_juce() then applies the small JUCE fixes in cmake/ChillaJucePatches.cmake
-# (on Windows: keep plugin windows redrawing on every monitor).
+# (on Windows: mouse clicks work on every monitor at any display scale).
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/ChillaJucePatches.cmake)
 if(DEFINED JUCE_DIR)
     chilla_patch_juce(${JUCE_DIR})

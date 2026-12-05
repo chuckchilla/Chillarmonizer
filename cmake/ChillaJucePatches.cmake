@@ -3,15 +3,16 @@
 # chilla_patch_juce(<JUCE source dir>) edits the JUCE source tree at configure time.
 # It is safe to run again: a fix that is already in is skipped.
 #
-# Fix 1, Windows: keep plugin windows redrawing on every monitor.
-#   JUCE 8 only redraws a window when the vblank thread for that window's monitor fires
-#   (both the Direct2D and the software renderer wait for it). The thread is found by
-#   matching the monitor to a DXGI output. When no output matches (for example a monitor
-#   on a second graphics card, on the motherboard's graphics, or on a USB/DisplayLink
-#   adapter), or WaitForVBlank fails there, nothing ever fires: the window stops redrawing
-#   and the controls look frozen. The fix gives each window a 60 Hz fallback timer that
-#   does the vblank work itself whenever no real vblank has arrived for 100 ms. When the
-#   real vblank arrives, the fallback does nothing.
+# Fix 1, Windows: mouse clicks ignored on a monitor with a different display scale.
+#   This is JUCE's own fix from its develop branch (commit 6847e81f0, 13 Oct 2026,
+#   "Windowing (Windows): Fix issue where mouse input could be ignored when using system
+#   auto-scaling"). JUCE 8.0.17-security, which the plugins use, doesn't have it yet.
+#   When the host runs the plugin window without per-monitor DPI awareness (Ableton Live's
+#   "Auto-Scale Plug-In Window"), Windows scales each display's rectangle on its own while
+#   keeping its corner where it was, so a display can stop touching the others.
+#   Displays::updateToLogical() then gives that display an empty area at (0, 0). Every
+#   click there is mapped onto the wrong display, misses the plugin, and the knobs don't
+#   move. In Chuck's setup that's the monitor on the left.
 
 function(_chilla_replace_once var old new what)
     set(text "${${var}}")
@@ -28,21 +29,24 @@ function(_chilla_replace_once var old new what)
     set(${var} "${text}" PARENT_SCOPE)
 endfunction()
 
-function(chilla_patch_juce juce_dir)
-    set(file "${juce_dir}/modules/juce_gui_basics/native/juce_Windowing_windows.cpp")
-
+# Reads a JUCE source file with its line endings normalised to LF.
+# Sets <out_src> to the text, or to "" when the file already contains <marker>,
+# and <out_crlf> to TRUE when the file uses CRLF line endings.
+function(_chilla_read_source file marker out_src out_crlf)
     if(NOT EXISTS "${file}")
         message(FATAL_ERROR "chilla_patch_juce: ${file} not found")
     endif()
 
     file(READ "${file}" src)
 
-    if(src MATCHES "CHILLA_VBLANK_FALLBACK")
+    if(src MATCHES "${marker}")
+        set(${out_src} "" PARENT_SCOPE)
+        set(${out_crlf} FALSE PARENT_SCOPE)
         return()
     endif()
 
-    # Keep the file's line endings (git on Windows usually checks JUCE out with CRLF).
-    # file(READ) may drop the CRs, so also compare the size on disk with what was read.
+    # git on Windows usually checks JUCE out with CRLF. file(READ) may drop the CRs,
+    # so also compare the size on disk with what was read.
     file(SIZE "${file}" bytes)
     string(LENGTH "${src}" chars)
     set(crlf FALSE)
@@ -51,92 +55,54 @@ function(chilla_patch_juce juce_dir)
         string(REPLACE "\r\n" "\n" src "${src}")
     endif()
 
-    # 1. Start the fallback timer once the window and its renderer exist.
-    _chilla_replace_once(src
-[==[
-        setCurrentRenderingEngine (engine);
-    }
-]==]
-[==[
-        setCurrentRenderingEngine (engine);
+    set(${out_src} "${src}" PARENT_SCOPE)
+    set(${out_crlf} ${crlf} PARENT_SCOPE)
+endfunction()
 
-        // CHILLA_VBLANK_FALLBACK: see onVBlankFallback()
-        vBlankFallbackTimer.emplace ([this] { onVBlankFallback(); });
-        vBlankFallbackTimer->startTimerHz (60);
-    }
-]==]
-        "constructor")
-
-    # 2. Stop it first when the window goes away.
-    _chilla_replace_once(src
-[==[
-        VBlankDispatcher::getInstance()->removeListener (*this);
-]==]
-[==[
-        vBlankFallbackTimer.reset();
-        VBlankDispatcher::getInstance()->removeListener (*this);
-]==]
-        "destructor")
-
-    # 3. Remember when the display last sent a vblank, and add the fallback.
-    _chilla_replace_once(src
-[==[
-    void onVBlank (double timestampSec) override
-    {
-        callVBlankListeners (timestampSec);
-
-        if (renderContext != nullptr)
-            renderContext->onVBlank();
-    }
-]==]
-[==[
-    void onVBlank (double timestampSec) override
-    {
-        lastDisplayVBlankMs = Time::getMillisecondCounterHiRes();
-        dispatchVBlank (timestampSec);
-    }
-
-    void dispatchVBlank (double timestampSec)
-    {
-        callVBlankListeners (timestampSec);
-
-        if (renderContext != nullptr)
-            renderContext->onVBlank();
-    }
-
-    // CHILLA_VBLANK_FALLBACK
-    // JUCE only paints this window when the vblank thread for its monitor fires. If DXGI has no
-    // output for that monitor, or WaitForVBlank fails there, nothing fires and the window never
-    // repaints. This runs the vblank work from a timer whenever the display has sent nothing
-    // for 100 ms, so the window keeps painting on any monitor.
-    void onVBlankFallback()
-    {
-        const auto nowMs = Time::getMillisecondCounterHiRes();
-
-        if (nowMs - lastDisplayVBlankMs < 100.0)
-            return;
-
-        dispatchVBlank (nowMs / 1000.0);
-    }
-]==]
-        "onVBlank")
-
-    # 4. The new members.
-    _chilla_replace_once(src
-[==[
-    std::optional<TimedCallback> monitorUpdateTimer;
-]==]
-[==[
-    std::optional<TimedCallback> monitorUpdateTimer;
-    std::optional<TimedCallback> vBlankFallbackTimer; // CHILLA_VBLANK_FALLBACK
-    double lastDisplayVBlankMs = 0.0;
-]==]
-        "members")
-
+function(_chilla_write_source file src crlf)
     if(crlf)
         string(REPLACE "\n" "\r\n" src "${src}")
     endif()
-
     file(WRITE "${file}" "${src}")
-    message(STATUS "Chilla: patched JUCE so plugin windows keep redrawing on every monitor")
+endfunction()
+
+function(chilla_patch_juce juce_dir)
+    # Fix 1: displays that no longer touch the others keep a usable logical area.
+    set(file "${juce_dir}/modules/juce_gui_basics/desktop/juce_Displays.cpp")
+    _chilla_read_source("${file}" "CHILLA_DISPLAYS_FIX" src crlf)
+
+    if(NOT src STREQUAL "")
+        _chilla_replace_once(src
+[==[
+    for (auto& node : displayNodes)
+    {
+        // All of the nodes should have a parent
+        jassert (node.parent != nullptr);
+
+        const auto unscaledUserArea]==]
+[==[
+    // CHILLA_DISPLAYS_FIX (JUCE develop commit 6847e81f0)
+    // Displays are arranged edge-to-edge in physical coordinates, but when the coordinates have
+    // been virtualised for a thread that isn't per-monitor DPI aware each display is scaled
+    // independently while keeping its physical origin, so a display may not touch any other
+    // display. Such a display has no neighbour to be positioned against. In a virtualised space
+    // every display reports the same scale, so scaling the whole area uniformly keeps the
+    // arrangement consistent with the cursor and window coordinates that the system reports.
+    for (auto& node : displayNodes)
+    {
+        if (node.parent == nullptr)
+        {
+            node.logicalArea = node.display->physicalBounds.toDouble() / node.display->scale;
+            node.parent = &node;
+        }
+    }
+
+    for (auto& node : displayNodes)
+    {
+        const auto unscaledUserArea]==]
+            "Displays::updateToLogical")
+
+        _chilla_write_source("${file}" "${src}" ${crlf})
+        message(STATUS "Chilla: patched JUCE so clicks work on every monitor at any display scale")
+    endif()
 endfunction()
