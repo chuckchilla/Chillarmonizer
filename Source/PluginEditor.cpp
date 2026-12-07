@@ -3,14 +3,17 @@
 
 namespace
 {
-    const juce::Colour bgTop   (0xff1a1030);   // deep violet
-    const juce::Colour bgBot   (0xff0b0716);
-    const juce::Colour panel   (0xff24183f);
-    const juce::Colour accent  (0xffb38cff);   // lavender
-    const juce::Colour accent2 (0xffffc65c);   // gold
-    const juce::Colour textCol (0xfff1eaff);
-    const juce::Colour voiceCols[charm::kVoices] = { juce::Colour (0xff6fe3c1), juce::Colour (0xffffc65c),
-                                                     juce::Colour (0xffff7aa8), juce::Colour (0xff7ab8ff) };
+    // Chillarmonizer wears Chilla Vibe's colours, so the CHILLAplugins read as one family:
+    // violet as the lead colour, electric blue beside it, on deep purple, with crisp white type.
+    const juce::Colour bgTop   (0xff2a1d5c);   // deep purple
+    const juce::Colour bgBot   (0xff0b0822);   // midnight indigo
+    const juce::Colour panel   (0xff201a4a);
+    const juce::Colour accent  (0xffc38cff);   // violet, the lead colour (as in Chilla Vibe)
+    const juce::Colour accent2 (0xff6fb4ff);   // electric blue
+    const juce::Colour textCol (0xfff5f3ff);   // white
+    // the four voices: Chilla Vibe's aqua teal, gold, hot pink and electric blue
+    const juce::Colour voiceCols[charm::kVoices] = { juce::Colour (0xff2ee6c8), juce::Colour (0xffffd35c),
+                                                     juce::Colour (0xffff5c9e), juce::Colour (0xff6fb4ff) };
 
     juce::Font uiFont (float size, bool bold = false)
     {
@@ -59,8 +62,8 @@ void CharmLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w,
     g.strokePath (val, juce::PathStrokeType (3.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
     const float kr = r * 0.70f;
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3e2c66).withAlpha (alpha), c.x, c.y - kr,
-                                             juce::Colour (0xff160f29).withAlpha (alpha), c.x, c.y + kr, false));
+    g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3d3378).withAlpha (alpha), c.x, c.y - kr,
+                                             juce::Colour (0xff100c2b).withAlpha (alpha), c.x, c.y + kr, false));
     g.fillEllipse (c.x - kr, c.y - kr, kr * 2, kr * 2);
     g.setColour (accent.withAlpha (0.25f * alpha));
     g.drawEllipse (c.x - kr, c.y - kr, kr * 2, kr * 2, 1.2f);
@@ -224,7 +227,7 @@ void HarmonyDisplay::paint (juce::Graphics& g)
                 }
         }
 
-    // level meter: input (grey) and harmony (lavender)
+    // level meter: input (grey) and harmony (violet)
     const float lvl = juce::jmin (1.0f, std::sqrt (st.level)), wet = juce::jmin (1.0f, std::sqrt (st.wetLevel));
     g.setColour (textCol.withAlpha (0.1f));
     g.fillRoundedRectangle (meter, 2.0f);
@@ -550,8 +553,8 @@ void ChillarmonizerEditor::paintContent (juce::Graphics& g)
         g.strokePath (wave, juce::PathStrokeType (1.5f));
     }
 
-    // the CHILLAPLUGINS striped retro sun at the end of the name, gold into lavender
-    chillsun::draw (g, 296.0f, 46.0f, 28.0f, accent2, accent);
+    // the CHILLAPLUGINS striped retro sun at the end of the name, violet into electric blue (as in Chilla Vibe)
+    chillsun::draw (g, 296.0f, 46.0f, 28.0f, accent, accent2);
 
     g.setColour (textCol);
     g.setFont (uiFont (30.0f, true));
@@ -564,9 +567,9 @@ void ChillarmonizerEditor::paintContent (juce::Graphics& g)
         for (const auto& s : row)
         {
             auto r = s.bounds.toFloat();
-            g.setColour (panel.withAlpha (0.75f));
+            g.setColour (panel.withAlpha (0.82f));
             g.fillRoundedRectangle (r, 8.0f);
-            g.setColour (accent.withAlpha (0.12f));
+            g.setColour (accent.withAlpha (0.16f));
             g.drawRoundedRectangle (r.reduced (0.5f), 8.0f, 1.0f);
             juce::Colour titleCol = accent;
             if (s.title.startsWith ("VOICE "))
