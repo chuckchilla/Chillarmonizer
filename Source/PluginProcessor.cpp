@@ -499,6 +499,81 @@ ChillarmonizerProcessor::Status ChillarmonizerProcessor::getStatus() const
 }
 
 //==============================================================================
+void ChillarmonizerProcessor::rollDice()
+{
+    auto& r = dice.rng;
+    // Which voices sing this time: voice 1 stays as it is, the others come in less and less often.
+    // The more voices, the quieter each, so the harmony doesn't get louder as it gets thicker.
+    std::array<bool, charm::kVoices> on {};
+    on[0] = raw (pid::v1On) > 0.5f;
+    const float chance[] = { 1.0f, 0.55f, 0.3f, 0.15f };
+    int count = on[0] ? 1 : 0;
+    for (int v = 1; v < charm::kVoices; ++v) count += (on[(size_t) v] = r.chance (chance[v])) ? 1 : 0;
+    if (count == 0) { on[1] = true; count = 1; }
+    const float levelTop = 0.85f / std::sqrt ((float) count);
+    const int degrees[] = { 2, 4, 5, 7, -3, -5, -7, 9, 2, 4 };          // 3rd, 5th, 6th, octave, below...
+    const int intervals[] = { 3, 4, 5, 7, 9, 12, -5, -7, -12, -8 };    // consonant steps in semitones
+
+    dice.roll (apvts, pid::count, [] (int i) { return juce::String (pid::str (i)); },
+               [&] (int id, juce::RangedAudioParameter& p) -> float
+    {
+        using chilldice::real; using chilldice::leave;
+        if (id >= pid::v1On && id < pid::v1On + charm::kVoices * pid::vFieldCount)
+        {
+            const int v = (id - pid::v1On) / pid::vFieldCount, field = (id - pid::v1On) % pid::vFieldCount;
+            switch (field)
+            {
+                case pid::vOn:       return v == 0 ? leave : chilldice::choice (p, on[(size_t) v] ? 1 : 0);
+                case pid::vInterval: return real (p, (float) intervals[r.below (10)]);
+                case pid::vDegree:   return real (p, (float) degrees[r.below (10)]);
+                case pid::vLevel:    return real (p, r.range (0.45f, 1.0f) * levelTop);
+                case pid::vPan:      return real (p, r.range (-0.8f, 0.8f));
+                case pid::vDetune:   return real (p, r.range (-12.0f, 12.0f));
+                case pid::vDelay:    return real (p, r.chance (0.8f) ? 0.0f : r.range (10.0f, 60.0f));
+                case pid::vFormant:  return real (p, r.range (-2.0f, 2.0f));
+                default:             return leave;   // beat
+            }
+        }
+        switch (id)
+        {
+            case pid::glide:        return real (p, r.range (0.0f, 150.0f));
+            case pid::tracking:     return chilldice::usual (p, r);
+            case pid::formant:      return real (p, r.range (-3.0f, 3.0f));
+            case pid::humanize:     return real (p, r.range (0.05f, 0.4f));
+            case pid::vibDepth:     return real (p, r.chance (0.7f) ? 0.0f : r.range (5.0f, 30.0f));
+            case pid::vibRate:      return real (p, r.range (3.0f, 6.5f));
+            case pid::choir:        return real (p, r.chance (0.7f) ? 1.0f : (float) (2 + r.below (2)));
+            case pid::choirSpread:  return chilldice::usual (p, r);
+            case pid::lfoDepth:     return real (p, r.chance (0.8f) ? 0.0f : r.range (10.0f, 100.0f));
+            case pid::lfoRate:      return chilldice::usual (p, r);
+            case pid::lfoShape:     return chilldice::choice (p, r.below (4));
+            case pid::octSub2: case pid::octSub1: case pid::octUp1: case pid::octUp2:
+                                    return real (p, r.chance (0.85f) ? 0.0f : r.range (0.15f, 0.45f));
+            case pid::octAttack:    return chilldice::usual (p, r);
+            case pid::octFilter:    return real (p, r.range (2000.0f, 20000.0f));
+            case pid::octReso:      return real (p, r.range (0.0f, 0.35f));
+            case pid::octDetune:    return real (p, r.range (0.0f, 0.4f));
+            case pid::synthLevel:   return real (p, r.chance (0.85f) ? 0.0f : r.range (0.1f, 0.3f));
+            case pid::synthOctave:  return chilldice::choice (p, r.below (4));
+            case pid::synthWave:    return chilldice::choice (p, r.below (3));
+            case pid::echoMix:      return real (p, r.chance (0.7f) ? 0.0f : r.range (0.1f, 0.35f));
+            case pid::echoTime:     return real (p, r.range (120.0f, 700.0f));
+            case pid::echoFeedback: return real (p, r.range (0.1f, 0.55f));
+            case pid::echoPitch:    { const float pitches[] = { 0.0f, 0.0f, 12.0f, -12.0f, 7.0f }; return real (p, pitches[r.below (5)]); }
+            case pid::echoReverse:  return chilldice::choice (p, r.chance (0.15f) ? 1 : 0);
+            case pid::echoTone:     return real (p, r.range (2000.0f, 10000.0f));
+            case pid::reverbMix:    return real (p, r.chance (0.5f) ? 0.0f : r.range (0.1f, 0.35f));
+            case pid::reverbDecay:  return real (p, r.range (0.2f, 0.8f));
+            case pid::shimmer:      return real (p, r.chance (0.8f) ? 0.0f : r.range (0.1f, 0.4f));
+            case pid::shimmerPitch: return chilldice::choice (p, r.below (6));
+            case pid::width:        return real (p, r.range (0.7f, 1.5f));
+            case pid::wet:          return dice.keepMix ? leave : real (p, r.range (-12.0f, 0.0f));
+            default:                return leave;   // mode, key, scale, engine, bend, transpose, freeze, correction,
+                                                    // syncs, stereo mode, input, dry, output, on, morph
+        }
+    });
+}
+
 void ChillarmonizerProcessor::setParam (int id, float realValue)
 {
     if (auto* prm = apvts.getParameter (pid::str (id)))
