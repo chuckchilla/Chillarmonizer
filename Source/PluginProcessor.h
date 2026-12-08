@@ -1,6 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
 #include "HarmEngine.h"
+#include "ChillDice.h"
 
 #define CHARM_VOICE_PARAMS(X, n) \
     X (v##n##On, "v" #n "On") X (v##n##Interval, "v" #n "Interval") X (v##n##Degree, "v" #n "Degree") \
@@ -105,6 +106,12 @@ public:
     int getActiveSlot() const { return activeSlot; }
 
     void setParam (int id, float realValue);   // message thread, with gesture
+
+    // DICE: roll new harmony voices and colour. The key, scale, mode, engine, the bend pedal, input,
+    // output and (with Keep Mix) the dry/harmony balance stay put.
+    void rollDice();
+    void undoDice() { dice.undo (apvts); }
+    chilldice::Dice dice;
     void pressBend (bool down);                 // honours Momentary / Latch
 
     // What the engine hears, for the display (message thread reads)

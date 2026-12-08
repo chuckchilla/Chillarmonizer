@@ -411,18 +411,23 @@ ChillarmonizerEditor::ChillarmonizerEditor (ChillarmonizerProcessor& p)
     slotA.onClick = [this] { proc.selectSlot (0); };
     slotB.onClick = [this] { proc.selectSlot (1); };
     copyAB.onClick = [this] { proc.copyActiveSlotToOther(); };
+    diceButton.onRoll = [this] { proc.rollDice(); };
+    diceButton.onUndo = [this] { proc.undoDice(); };
+    diceButton.canUndo = [this] { return proc.dice.canUndo(); };
+    diceButton.keepMix = &proc.dice.keepMix;
     for (auto* c : std::initializer_list<juce::Component*> { &prevButton, &presetBox, &nextButton, &saveButton,
-                                                             &slotA, &slotB, &copyAB, &display })
+                                                             &slotA, &slotB, &copyAB, &diceButton, &display })
         content.addAndMakeVisible (*c);
 
     content.setBounds (0, 0, baseW, baseH);
     prevButton.setBounds (330, 18, 26, 28);
-    presetBox.setBounds (358, 18, 204, 28);
-    nextButton.setBounds (564, 18, 26, 28);
-    saveButton.setBounds (596, 18, 56, 28);
-    slotA.setBounds (658, 18, 34, 28);
-    slotB.setBounds (694, 18, 34, 28);
-    copyAB.setBounds (730, 18, 44, 28);
+    presetBox.setBounds (358, 18, 160, 28);
+    nextButton.setBounds (520, 18, 26, 28);
+    saveButton.setBounds (552, 18, 56, 28);
+    slotA.setBounds (614, 18, 34, 28);
+    slotB.setBounds (650, 18, 34, 28);
+    copyAB.setBounds (686, 18, 44, 28);
+    diceButton.setBounds (736, 18, 46, 28);
     for (size_t i = 0; i < tabButtons.size(); ++i)
         tabButtons[i]->setBounds (330 + (int) i * 112, 56, 108, 26);
     display.setBounds (baseW - 12 - 378, 10, 378, 82);

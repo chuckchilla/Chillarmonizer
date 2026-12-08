@@ -120,6 +120,7 @@ private:
     juce::TextButton prevButton { "<" }, nextButton { ">" }, saveButton { "SAVE" },
                      slotA { "A" }, slotB { "B" }, copyAB { "A>B" };
     juce::ComboBox presetBox;
+    chilldice::DiceButton diceButton;
     HarmonyDisplay display;
     juce::Array<juce::File> userPresets;
     std::unique_ptr<juce::FileChooser> chooser;
